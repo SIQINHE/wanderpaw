@@ -59,6 +59,7 @@ It's a single `index.html` file with no build step.
 - **Online:** open the GitHub Pages link for this repo.
 - **Locally:** download `index.html` and open it in a browser.
 - **Demo mode:** press **Shift + D**, or add `#demo` to the URL. Shortcuts: Shift+F fast time, Shift+N night, Shift+M morning, Shift+E +50 energy (they keep working when the bar is hidden). *Fast time* shrinks 25 minutes to 6 seconds and trips to 9 seconds; *Night* and *Morning* switch the time of day; *+50 ⚡* adds energy.
+- > **Browser note:** Wanderpaw uses modern CSS. Please open it in an up-to-date browser (Chrome / Edge 123+, Safari 17.5+, Firefox 120+). In older browsers the colours may not load correctly.
 
 ## What's next
 

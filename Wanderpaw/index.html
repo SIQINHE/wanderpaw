@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wanderpaw</title>
+<meta name="claude:search" content="Wanderpaw is a cozy desktop pet that doubles as a study planner. You break a big goal into small steps, focus for 25 minutes at a time, and earn energy so your pet can buy bus, train and plane tickets to travel the world and send back illustrated postcards. The pet sleeps at night to nudge you to bed. Similar to Travel Frog, Forest and Pomodoro timers, in a calm, warm hand-drawn style.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "notifications"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, quiet, encouraging: a companion, not a game.
+   IDEA: a desk corner where your pet lives; the planner is a notebook it opens.
+   PICTURE: the pet itself, soft and alive; postcards are the only rich art.
+   COLOUR and TYPE: warm oat ground, cocoa ink, one coral accent, sky support; Nunito.
+   LAYOUT: quiet wallpaper, pet in the corner, full-screen notebook on double-click. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e9,#1d1a18);--card:light-dark(#fffdf9,#2a2623);--ink:light-dark(#3b332e,#f1e9e1);--mute:light-dark(#8a7f76,#a99d92);--line:light-dark(#ebe3d8,#3a3430);--acc:#e0795d;--acc2:light-dark(#fbe3da,#4a2f27);--sky:light-dark(#d9e7ef,#2b3a43)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:var(--acc2);color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#desk{position:fixed;inset:0;transition:background 1.2s}
+#desk::before{content:"";position:absolute;inset:0;background:radial-gradient(1200px 600px at 85% 110%,var(--sky),transparent 60%);opacity:.9}
+#desk.night{background:#1f2433}#desk.night::before{background:radial-gradient(900px 500px at 85% 110%,#2e3650,transparent 65%)}
+#hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;color:var(--mute);max-width:460px;padding:0 20px;transition:opacity .3s}
+#hint h1{font-size:44px;line-height:1.05;margin:0 0 10px;color:var(--ink);font-weight:800}
+#desk.night #hint,#desk.night #hint h1{color:#c9cbe0}
+#stars{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s}
+#desk.night #stars{opacity:1}
+</style>
+<div id="desk">
+  <svg id="stars" aria-hidden="true"></svg>
+  <div id="hint"><h1>Wanderpaw</h1><p id="hintTxt">Double-click your pet to open your planner.</p></div>
+</div>
+
+<style>
+#pet{position:fixed;width:150px;z-index:20;touch-action:none;cursor:grab}
+#pet svg{width:150px;height:150px;display:block;filter:drop-shadow(0 8px 10px rgba(60,40,30,.12));overflow:visible}
+#bubble{position:absolute;bottom:142px;right:0;width:max-content;max-width:230px;background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:14px;font-weight:600;box-shadow:0 6px 18px rgba(60,40,30,.08);opacity:0;transform:translateY(6px);transition:.35s;pointer-events:none}
+#bubble.on{opacity:1;transform:none}
+#bubble small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.an{transform-box:view-box;transform-origin:60px 114px}
+.a-breathe{animation:breathe 3.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.02,.985)}}
+.a-nod{animation:nod .5s ease 2}
+@keyframes nod{50%{transform:translateY(4px) scale(1.02,.97)}}
+.a-wiggle{animation:wiggle .42s ease-in-out 5}
+.a-purr{animation:wiggle 1.1s ease-in-out 2}
+@keyframes wiggle{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.a-hop{animation:hop .6s cubic-bezier(.3,.6,.4,1) 2}
+@keyframes hop{0%,100%{transform:none}15%{transform:scale(1.08,.9)}45%{transform:translateY(-22px) scale(.96,1.05)}75%{transform:scale(1.06,.93)}}
+.a-stretch{animation:stretch 1.7s ease}
+@keyframes stretch{40%,70%{transform:scale(1.14,.86)}}
+.a-flop{animation:flop .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes flop{from{transform:translateY(-10px) scale(.95,1.08)}}
+.heart{position:fixed;pointer-events:none;font-size:20px;animation:float 1.2s ease-out forwards;z-index:30;color:var(--acc)}
+@keyframes float{to{transform:translateY(-50px);opacity:0}}
+.zz{animation:zz 2.4s ease-in-out infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,0)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+</style>
+<div id="pet" role="button" tabindex="0" aria-label="Your pet. Click to play, double-click to open the planner, drag to move.">
+  <div id="bubble"></div>
+  <div id="petArt"></div>
+</div>
+
+<style>
+#panel{position:fixed;inset:clamp(10px,2.4vw,28px);background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:0 24px 60px rgba(60,40,30,.14);display:flex;flex-direction:column;opacity:0;transform:scale(.98);pointer-events:none;transition:.3s;z-index:15;user-select:text;-webkit-user-select:text;overflow:hidden}
+#panel.open{opacity:1;transform:none;pointer-events:auto}
+.ph{padding:18px clamp(16px,3vw,36px) 10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.av{width:52px;height:52px;border-radius:50%;background:var(--acc2);flex:none;overflow:hidden;display:grid;place-items:center}
+.av img{width:100%;height:100%;object-fit:cover}.av svg{width:120%;height:120%;margin-top:14%}
+.ph h2{margin:0;font-size:24px;flex:1 1 200px;line-height:1.15}
+.ph h2 small{display:block;font-size:14px;color:var(--mute);font-weight:600}
+.en{flex:0 1 320px;min-width:200px}
+.en .lbl{font-size:13px;color:var(--mute);font-weight:700;display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
+.bar{height:10px;background:var(--bg);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#f2b36b,var(--acc));border-radius:9px;transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.chips{display:flex;gap:6px}.chip{font-size:14px;font-weight:700;background:var(--bg);border-radius:99px;padding:6px 12px;white-space:nowrap}
+.x{width:44px;height:44px;border-radius:14px;font-size:24px;color:var(--mute);background:var(--bg)}
+.tabs{display:flex;gap:4px;padding:0 clamp(12px,3vw,32px);border-bottom:1px solid var(--line)}
+.tabs button{padding:10px 14px;font-weight:700;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px;min-height:46px;font-size:16px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.body{overflow:auto;flex:1;padding:24px clamp(16px,3vw,36px) 150px}
+.wrap{max-width:1180px;margin:0 auto}
+.toast{position:fixed;left:50%;top:20px;transform:translate(-50%,-10px);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:99px;font-weight:700;font-size:15px;opacity:0;transition:.3s;white-space:nowrap;pointer-events:none;z-index:60}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="toast" id="toast"></div>
+<section id="panel" aria-label="Planner">
+  <div class="ph">
+    <div class="av" id="avatar"></div>
+    <h2 id="pTitle">Planner<small id="pSub"></small></h2>
+    <div class="en"><div class="lbl"><span id="eTxt">⚡ 0 energy</span><span id="eNext"></span></div><div class="bar"><i id="eBar" style="width:0"></i></div></div>
+    <div class="chips"><span class="chip" id="streak" title="Days in a row with at least one focus session">🔥 0</span><span class="chip" id="moons" title="Nights you stopped before 11pm">🌙 0</span></div>
+    <button class="x" id="close" aria-label="Close planner">×</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="today" aria-selected="true">Today</button>
+    <button role="tab" data-t="journey" aria-selected="false">Journey</button>
+    <button role="tab" data-t="cards" aria-selected="false">Postcards</button>
+  </div>
+  <div class="body" id="body"></div>
+</section>
+
+<style>
+.today{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.sec{font-size:13px;font-weight:800;color:var(--mute);margin:0 0 10px}
+.goal{display:flex;gap:8px;margin-bottom:6px}
+.goal input{flex:1;min-height:50px;border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:0 16px;font-size:17px}
+.goal .btn{min-height:50px}
+.note{font-size:14px;color:var(--mute);margin:0 0 16px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.step{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.step.done{background:var(--bg)}.step.done .st{color:var(--mute);text-decoration:line-through}
+.chk{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:16px}
+.step.done .chk{border-color:var(--acc);background:var(--acc2)}
+.st{flex:1;font-weight:700;line-height:1.3;font-size:17px}.st small{display:block;font-weight:400;color:var(--mute);font-size:14px;margin-top:2px}
+.del{width:32px;height:32px;border-radius:10px;color:var(--mute);font-size:20px;flex:none;opacity:0;transition:opacity .2s}.step:hover .del,.del:focus-visible{opacity:1}.del:hover{background:var(--acc2);color:var(--acc)}@media(hover:none){.del{opacity:.6}}
+.st input{width:100%;font:inherit;font-weight:700;font-size:17px;border:1px solid var(--acc);border-radius:10px;padding:4px 8px;background:var(--bg)}
+.st{cursor:text}
+.go{min-height:40px;padding:0 14px;border-radius:12px;background:var(--acc2);font-weight:700;font-size:14px;white-space:nowrap}
+.stamp{animation:stamp .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes stamp{0%{transform:scale(2.2) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+.add{display:flex;gap:8px;margin-top:12px}.add input{flex:1;min-height:44px;border:1px dashed var(--line);background:none;border-radius:14px;padding:0 14px}
+.empty{text-align:center;color:var(--mute);padding:28px 8px;border:1px dashed var(--line);border-radius:18px}
+.side{display:grid;gap:16px}
+.box{border:1px solid var(--line);border-radius:22px;padding:18px;background:var(--card)}
+.box h3{margin:0 0 4px;font-size:19px}.box p{margin:0;color:var(--mute);font-size:14px}
+.next .btn{width:100%;margin-top:14px;min-height:52px;font-size:17px}
+.dream .pcimg{border-radius:12px;overflow:hidden;margin:10px 0 12px;position:relative}
+.dream .pcimg svg{display:block;width:100%;height:auto}
+.dream.locked .pcimg svg{filter:grayscale(.85);opacity:.55}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font-size:26px;line-height:1.1}.stats span{font-size:13px;color:var(--mute)}
+.foot{font-size:14px;color:var(--mute);margin-top:16px;text-align:center}
+.foot a{color:inherit}
+@media(max-width:860px){.today{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<style>
+.focus{text-align:center;padding:clamp(10px,4vh,50px) 0}
+.ring{width:min(320px,70vw);aspect-ratio:1;margin:0 auto 20px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(44px,8vw,64px);font-weight:800;font-variant-numeric:tabular-nums}
+.focus h3{margin:0 0 6px;font-size:24px}.focus p{margin:0 0 22px;color:var(--mute)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.trip{padding:18px 20px;border-radius:20px;background:var(--sky);margin-bottom:20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.trip>div{flex:1 1 240px}.trip b{display:block;font-size:20px}.trip .bar{margin-top:10px;background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.dest{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
+.dest .pcimg svg{display:block;width:100%;height:auto}
+.dest:not(.seen) .pcimg svg{filter:grayscale(.85);opacity:.6}
+.dest .dn{padding:12px 14px;display:flex;align-items:center;gap:10px}
+.dest .dn div{flex:1;line-height:1.3}.dest .dn b{display:block;font-size:17px}.dest .dn small{color:var(--mute);font-size:13px}
+.pc{border-radius:16px;overflow:hidden;border:1px solid var(--line);text-align:left;padding:0;background:var(--card)}
+.pc svg{display:block;width:100%;height:auto}.pc span{display:block;padding:10px 14px;font-size:15px;font-weight:700}
+.pc.locked{opacity:.5}.pc.locked svg{filter:grayscale(1) blur(1.5px)}
+</style>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(40,30,25,.38);display:none;place-items:center;z-index:40;padding:16px}
+.modal.on{display:grid}
+.sheet{background:var(--card);border-radius:28px;padding:26px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.2);animation:pop .4s cubic-bezier(.3,1.4,.5,1);user-select:text;-webkit-user-select:text}
+.sheet.wide{width:min(860px,100%)}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.sheet h2{margin:0 0 6px;font-size:28px;line-height:1.1}.sheet p{margin:0 0 14px;color:var(--mute)}
+.card{border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(60,40,30,.15);margin-bottom:16px;background:#fff}
+.card svg{display:block;width:100%;height:auto}
+.letter{background:#fffaf2;color:#4a3d35;padding:14px 16px;border-radius:12px;border:1px dashed #e8dccb;line-height:1.6;margin-bottom:16px}
+.ob{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px;align-items:center}
+.preview{background:radial-gradient(circle at 50% 70%,var(--sky),var(--bg) 70%);border-radius:24px;aspect-ratio:1;display:grid;place-items:center;position:relative}
+.preview svg{width:80%;height:auto;overflow:visible}
+.preview .pol{position:absolute;right:8%;top:8%;width:30%;background:#fff;padding:5px 5px 14px;box-shadow:0 6px 14px rgba(0,0,0,.12);transform:rotate(6deg)}
+.preview .pol img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.species{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.species button{border:2px solid var(--line);border-radius:14px;padding:8px 4px;font-size:14px;font-weight:700;min-height:44px}
+.species button[aria-pressed=true]{border-color:var(--acc);background:var(--acc2)}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px;align-items:center}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+.sw .from{font-size:12px;color:var(--mute);font-weight:700;margin-right:2px}
+.field{display:block;font-weight:800;font-size:14px;margin-bottom:4px}
+.sheet input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:0 14px;font-size:16px;margin-bottom:12px}
+.upl{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.upl label{cursor:pointer;display:inline-flex;align-items:center}
+#demo{position:fixed;left:12px;bottom:12px;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:none;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 24px);font-size:13px;box-shadow:0 6px 18px rgba(60,40,30,.08)}
+#demo.on{display:flex}#demo b{align-self:center;padding:0 4px}
+#demo button{background:var(--bg);border-radius:10px;padding:6px 10px;font-weight:700}
+#demo button[aria-pressed=true]{background:var(--acc);color:#fff}
+.dt,.dt body{background:transparent!important}
+.dt #desk,.dt #demo{display:none!important}
+.dt #pet{left:auto!important;top:auto!important;right:14px;bottom:6px}
+.dt #bubble{max-width:180px}
+.dt #panel{inset:8px}
+.dt .modal{background:rgba(40,30,25,.2);border-radius:20px}
+.dtcta{display:flex;gap:8px;justify-content:center;margin-top:18px}
+@media(max-width:640px){#hint h1{font-size:34px}.ob{grid-template-columns:minmax(0,1fr)}.preview{max-width:220px;margin:0 auto}.en{order:5;flex-basis:100%}}
+</style>
+<div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="demo" aria-label="Demo controls"><b>Demo</b>
+  <button data-d="fast" aria-pressed="false">Fast time</button>
+  <button data-d="night">Night</button>
+  <button data-d="morning">Morning</button>
+  <button data-d="energy">+50 ⚡</button>
+  <button data-d="reset">Reset</button>
+</div>
+
+<script>
+{
+/* ---------- state ---------- */
+const KEY='wanderpaw.v1';
+let force=null; // 'night' | 'morning'
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>dkey(new Date());
+function hour(){if(force==='night')return 23.5;if(force==='morning')return 8;const d=new Date();return d.getHours()+d.getMinutes()/60}
+const isNight=()=>{const h=hour();return h>=23||h<6};
+const fresh=()=>({v:2,pet:null,energy:0,goal:'',steps:[],totalSteps:0,sessions:0,trip:null,postcards:[],days:{},lastOpen:null,fast:false,pos:null,flip:false});
+let S;try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const FOCUS_MIN=25;
+const focusMs=()=>S.fast?6000:FOCUS_MIN*60000;
+
+/* ---------- destinations ---------- */
+const DEST=[
+ {id:'castle',name:'Edinburgh Castle',where:'Scotland',mode:'bus',ic:'🚌',cost:20,mins:20,
+  log:['Hopped on the No. 23 bus','Walking up the Royal Mile','Waiting for the one o\'clock gun'],
+  did:'watched the city lights come on from the castle walls'},
+ {id:'highlands',name:'The Highlands',where:'Scotland',mode:'train',ic:'🚂',cost:50,mins:45,
+  log:['On the train north, sheep everywhere','Found the heather hills','Made friends with a Highland cow'],
+  did:'shared a quiet loch-side picnic with a shaggy Highland cow'},
+ {id:'china',name:'Guilin',where:'China',mode:'plane',ic:'✈️',cost:100,mins:90,
+  log:['Flying east over the clouds','Drifting down the Li River','Snacking on bamboo with a panda'],
+  did:'sat in the misty bamboo grove while a panda napped beside me'},
+ {id:'japan',name:'Mount Fuji',where:'Japan',mode:'plane',ic:'✈️',cost:100,mins:90,
+  log:['Flying over the sea','Walking under cherry blossoms','A shiba showed me the best view of Fuji'],
+  did:'counted cherry blossoms with a shiba until the sun went down'},
+ {id:'usa',name:'Route 66',where:'USA',mode:'plane',ic:'✈️',cost:100,mins:90,
+  log:['Flying west','Rolling down the open road','A raccoon shared their road-trip snacks'],
+  did:'watched a desert sunset from an old diner with a very polite raccoon'}
+];
+const D=id=>DEST.find(d=>d.id===id);
+const nextGoal=()=>DEST.find(d=>!S.postcards.some(p=>p.dest===d.id))||null;
+
+/* ---------- colours ---------- */
+const hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(h,t,k)=>{const a=rgb(h),b=rgb(t);return hex(...a.map((v,i)=>v+(b[i]-v)*k))};
+const lum=h=>{const[r,g,b]=rgb(h);return .299*r+.587*g+.114*b};
+function palette(c){return{c,d:mix(c,'#3b2a20',.22),belly:mix(c,'#fffaf3',.62),eye:lum(c)<85?'#fff3e0':'#3b2f2a',lineEye:lum(c)<85?'#fff3e0':'#3b2f2a'}}
+const FURS=['#f2c08d','#d9b08c','#f3ece6','#f0b878','#b8b5b0','#8a6a52','#4a4440'];
+const SPECIES={cat:{label:'Cat',c:'#f2c08d'},dog:{label:'Dog',c:'#d9b08c'},bunny:{label:'Bunny',c:'#f3ece6'},hamster:{label:'Hamster',c:'#f0b878'}};
+const furOf=p=>p&&p.fur||SPECIES[p&&p.species||'cat'].c;
+
+/* ---------- pet art ---------- */
+let uid=0;
+function ears(sp,P){
+ const c=P.c,d=P.d;
+ if(sp==='cat')return `<path d="M35 46 L39 18 L58 34Z M85 46 L81 18 L62 34Z" fill="${c}"/><path d="M41 39 L43 25 L52 34Z M79 39 L77 25 L68 34Z" fill="#f6b3a8"/>`;
+ if(sp==='dog')return `<ellipse cx="34" cy="52" rx="10" ry="20" fill="${d}" transform="rotate(18 34 52)"/><ellipse cx="86" cy="52" rx="10" ry="20" fill="${d}" transform="rotate(-18 86 52)"/>`;
+ if(sp==='bunny')return `<ellipse cx="48" cy="18" rx="8" ry="24" fill="${c}"/><ellipse cx="72" cy="18" rx="8" ry="24" fill="${c}"/><ellipse cx="48" cy="20" rx="4" ry="17" fill="#f6c4c0"/><ellipse cx="72" cy="20" rx="4" ry="17" fill="#f6c4c0"/>`;
+ return `<circle cx="40" cy="35" r="9" fill="${d}"/><circle cx="80" cy="35" r="9" fill="${d}"/><circle cx="40" cy="35" r="4.5" fill="#f6b3a8"/><circle cx="80" cy="35" r="4.5" fill="#f6b3a8"/>`;
+}
+function tail(sp,P,lie){
+ if(sp==='cat')return lie?`<path d="M96 104 q16 2 18-12" stroke="${P.c}" stroke-width="8" fill="none" stroke-linecap="round"/>`:`<path d="M86 104 q22 0 18-26" stroke="${P.c}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+ if(sp==='dog')return lie?`<path d="M96 102 q14-2 16-10" stroke="${P.d}" stroke-width="7" fill="none" stroke-linecap="round"/>`:`<path d="M86 100 q16-4 16-18" stroke="${P.d}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+ if(sp==='bunny')return `<circle cx="${lie?98:88}" cy="${lie?102:104}" r="7" fill="#fff"/>`;
+ return '';
+}
+/* o: {eyes:'open'|'happy'|'closed', mouth:'smile'|'open', pose:'sit'|'lie', blush:1, glasses, book} */
+function petInner(pet,o={}){
+ const sp=pet&&pet.species||'cat',P=palette(furOf(pet)),lie=o.pose==='lie',dy=lie?22:0,blush=o.blush||1;
+ const body=lie
+  ?`<ellipse cx="60" cy="102" rx="42" ry="15" fill="${P.c}"/><ellipse cx="44" cy="113" rx="10" ry="5" fill="${P.d}"/><ellipse cx="76" cy="113" rx="10" ry="5" fill="${P.d}"/>`
+  :`<ellipse cx="60" cy="92" rx="30" ry="22" fill="${P.c}"/><ellipse cx="60" cy="96" rx="17" ry="13" fill="${P.belly}"/>${o.book?'':`<ellipse cx="48" cy="108" rx="8" ry="5" fill="${P.d}"/><ellipse cx="72" cy="108" rx="8" ry="5" fill="${P.d}"/>`}`;
+ const E=P.lineEye;let eyes;
+ if(o.eyes==='happy')eyes=`<path d="M46 57 q4-5 8 0 M66 57 q4-5 8 0" stroke="${E}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+ else if(o.eyes==='closed')eyes=`<path d="M46 58 q4 3 8 0 M66 58 q4 3 8 0" stroke="${E}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+ else eyes=`<g class="pupils"><circle cx="50" cy="56" r="3.8" fill="${P.eye==='#fff3e0'?'#2a211d':'#3b2f2a'}"/><circle cx="70" cy="56" r="3.8" fill="${P.eye==='#fff3e0'?'#2a211d':'#3b2f2a'}"/>${P.eye==='#fff3e0'?'<circle cx="50" cy="56" r="4.6" fill="none" stroke="#fff3e0" stroke-width="1.2"/><circle cx="70" cy="56" r="4.6" fill="none" stroke="#fff3e0" stroke-width="1.2"/>':''}<circle cx="51.3" cy="54.7" r="1.2" fill="#fff"/><circle cx="71.3" cy="54.7" r="1.2" fill="#fff"/></g>`;
+ const mouth=o.mouth==='open'?`<ellipse cx="60" cy="66" rx="3.6" ry="4.2" fill="#8a3b34"/>`:`<path d="M57 64 q3 3 3 0 q0 3 3 0" stroke="${E}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+ const cheeks=`<ellipse cx="43" cy="65" rx="${4.5*blush}" ry="${2.6*blush}" fill="#f4a3a0" opacity="${.5+.15*blush}"/><ellipse cx="77" cy="65" rx="${4.5*blush}" ry="${2.6*blush}" fill="#f4a3a0" opacity="${.5+.15*blush}"/>`;
+ const glasses=o.glasses?`<g fill="none" stroke="#5a4a40" stroke-width="2"><circle cx="50" cy="57" r="7"/><circle cx="70" cy="57" r="7"/><path d="M57 57h6"/></g>`:'';
+ const book=o.book?`<path d="M36 92 L60 98 L84 92 L84 110 L60 116 L36 110Z" fill="#e0795d"/><path d="M39 93 L60 98.5 L60 113 L39 108Z" fill="#fffaf2"/><path d="M81 93 L60 98.5 L60 113 L81 108Z" fill="#fff3e6"/>`:'';
+ const head=`<g transform="translate(0 ${dy})">${ears(sp,P)}<circle cx="60" cy="58" r="28" fill="${P.c}"/><ellipse cx="60" cy="68" rx="15" ry="10" fill="${P.belly}"/>${eyes}${cheeks}${mouth}${glasses}</g>`;
+ return `<g>${tail(sp,P,lie)}${body}${head}${book}</g>`;
+}
+const bed=()=>`<ellipse cx="60" cy="114" rx="52" ry="12" fill="#e9c9b4"/><ellipse cx="60" cy="110" rx="44" ry="8" fill="#f6e2d3"/>`;
+function petSVG(pet,o){
+ if(o.away)return `<svg viewBox="0 0 120 120" aria-hidden="true">${bed()}<g transform="translate(80 56)"><rect x="-2" y="10" width="4" height="46" rx="2" fill="#b08968"/><rect x="-24" y="0" width="48" height="22" rx="6" fill="#fffaf2" stroke="#e0cdb8"/><text x="0" y="15" text-anchor="middle" font-size="10" font-weight="800" fill="#8a6a50" font-family="Nunito,sans-serif">AWAY</text></g><g transform="translate(24 84)"><rect width="28" height="22" rx="4" fill="#e0795d"/><rect x="9" y="-5" width="10" height="6" rx="2" fill="none" stroke="#b55a43" stroke-width="2"/><rect y="9" width="28" height="3" fill="#c4634a"/></g></svg>`;
+ const flip=o.flip?'translate(120 0) scale(-1 1)':'';
+ const zz=o.zz?`<g font-family="Nunito,sans-serif" font-weight="800" fill="#8fa3c4"><text class="zz" x="94" y="52" font-size="14">z</text><text class="zz" x="102" y="38" font-size="18" style="animation-delay:.8s">Z</text></g>`:'';
+ return `<svg viewBox="0 0 120 120" aria-hidden="true">${o.book?`<ellipse cx="60" cy="116" rx="44" ry="6" fill="rgba(60,40,30,.08)"/>`:bed()}<g transform="${flip}"><g class="an a-${o.anim||'breathe'}">${petInner(pet,o)}</g></g>${zz}</svg>`;
+}
+
+/* ---------- postcard scenes (320x200) ---------- */
+function friend(kind){
+ if(kind==='cow')return `<g><path d="M0 20 q30-14 62 0 v26 q-31 8-62 0z" fill="#c0703f"/><rect x="6" y="42" width="7" height="16" rx="3" fill="#9a5630"/><rect x="48" y="42" width="7" height="16" rx="3" fill="#9a5630"/><ellipse cx="66" cy="22" rx="16" ry="14" fill="#c97a46"/><path d="M52 14 q14-10 28 0 q-6 8-14 6 q-8 2-14-6z" fill="#a85d33"/><path d="M52 14 q-10-4-12-12 M80 14 q10-4 12-12" stroke="#f3e6cc" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="66" cy="31" rx="9" ry="5" fill="#e8a984"/></g>`;
+ if(kind==='panda')return `<g><ellipse cx="30" cy="44" rx="26" ry="20" fill="#fff"/><ellipse cx="12" cy="50" rx="8" ry="10" fill="#222"/><ellipse cx="48" cy="50" rx="8" ry="10" fill="#222"/><circle cx="30" cy="20" r="18" fill="#fff"/><circle cx="16" cy="6" r="6" fill="#222"/><circle cx="44" cy="6" r="6" fill="#222"/><ellipse cx="23" cy="20" rx="5" ry="6" fill="#222" transform="rotate(-20 23 20)"/><ellipse cx="37" cy="20" rx="5" ry="6" fill="#222" transform="rotate(20 37 20)"/><circle cx="30" cy="27" r="2.4" fill="#222"/><path d="M54 30 l14-20" stroke="#6f8a5e" stroke-width="3"/><path d="M66 12 q6-2 10 2 M62 18 q6 0 9 4" stroke="#7e9b6c" stroke-width="3" fill="none"/></g>`;
+ if(kind==='shiba')return `<g><ellipse cx="30" cy="44" rx="24" ry="17" fill="#d9965a"/><ellipse cx="30" cy="48" rx="13" ry="10" fill="#fff4e4"/><path d="M12 8 l4-14 l10 10z M48 8 l-4-14 l-10 10z" fill="#d9965a"/><circle cx="30" cy="20" r="17" fill="#d9965a"/><ellipse cx="30" cy="27" rx="11" ry="8" fill="#fff4e4"/><circle cx="24" cy="18" r="2.4" fill="#2b2220"/><circle cx="36" cy="18" r="2.4" fill="#2b2220"/><circle cx="30" cy="24" r="2.2" fill="#2b2220"/><path d="M54 36 q12-8 6-20" stroke="#d9965a" stroke-width="7" fill="none" stroke-linecap="round"/></g>`;
+ if(kind==='raccoon')return `<g><path d="M50 40 q22 0 24-18" stroke="#8c8c8c" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="6 5"/><ellipse cx="30" cy="44" rx="24" ry="17" fill="#9a9a9a"/><ellipse cx="30" cy="48" rx="12" ry="9" fill="#d8d8d8"/><path d="M14 8 l2-12 l10 8z M46 8 l-2-12 l-10 8z" fill="#7d7d7d"/><circle cx="30" cy="20" r="17" fill="#a3a3a3"/><path d="M14 18 q16-8 32 0 q-4 8-16 6 q-12 2-16-6z" fill="#2f2f2f"/><circle cx="23" cy="18" r="2.6" fill="#fff"/><circle cx="37" cy="18" r="2.6" fill="#fff"/><ellipse cx="30" cy="29" rx="7" ry="4" fill="#e6e6e6"/><circle cx="30" cy="27" r="2" fill="#2b2220"/></g>`;
+ return '';
+}
+const SCENE={
+ castle:()=>`<rect width="320" height="200" fill="#cfdde6"/><circle cx="256" cy="44" r="18" fill="#f8efe2"/><path d="M0 120 q80-20 160 0 t160 0 v80 H0z" fill="#9fb59a"/><path d="M60 140 L100 78 L190 70 L240 110 L250 140z" fill="#6f7c86"/><g fill="#a7b0b6"><rect x="104" y="48" width="96" height="30"/><rect x="118" y="30" width="22" height="20"/><rect x="164" y="34" width="26" height="16"/>${[104,120,136,152,168,184].map(x=>`<rect x="${x}" y="42" width="8" height="8"/>`).join('')}</g><g fill="#7d8a93"><rect x="124" y="56" width="6" height="10" rx="3"/><rect x="146" y="56" width="6" height="10" rx="3"/><rect x="170" y="56" width="6" height="10" rx="3"/></g><path d="M129 30 v-16" stroke="#555" stroke-width="1.5"/><rect x="129" y="14" width="16" height="10" fill="#2f6db5"/><path d="M129 14 l16 10 M145 14 l-16 10" stroke="#fff" stroke-width="2"/><g transform="translate(262 96)"><rect width="26" height="62" rx="4" fill="#c8402f"/><rect x="4" y="12" width="18" height="40" fill="#f7d9c5"/><path d="M4 22h18M4 32h18M4 42h18M13 12v40" stroke="#c8402f" stroke-width="2"/><rect x="2" y="2" width="22" height="6" rx="2" fill="#a8311f"/></g><path d="M0 170 q160-14 320 0 v30 H0z" fill="#86a37f"/>`,
+ highlands:()=>`<rect width="320" height="200" fill="#e9e1f0"/><path d="M0 110 L60 52 L110 96 L170 40 L240 100 L290 62 L320 86 V200 H0z" fill="#9f8fbf"/><path d="M0 128 L80 84 L150 124 L220 86 L320 130 V200 H0z" fill="#7d6aa0"/><path d="M0 140 q160-12 320 0 v18 H0z" fill="#a9c8d6"/><path d="M0 156 q160-10 320 0 v44 H0z" fill="#9a77ae"/><g fill="#c39bd3">${Array.from({length:28},(_,i)=>`<circle cx="${(i*37)%320}" cy="${166+((i*13)%28)}" r="2.4"/>`).join('')}</g><g transform="translate(190 118)">${friend('cow')}</g>`,
+ china:()=>`<rect width="320" height="200" fill="#f3eee2"/><g opacity=".9"><path d="M-10 140 q30-90 60-40 q20-70 50-10 q30-80 60 0 q20-50 50-10 q30-70 60 0 q20-40 70 10 V200 H-10z" fill="#c9cdc6"/><path d="M-10 160 q40-70 80-20 q30-50 60 0 q40-60 80-10 q40-40 120 20 V200 H-10z" fill="#9aa39a"/><path d="M0 175 q160-20 320 0 v25 H0z" fill="#6f7a6f"/></g><rect y="120" width="320" height="14" fill="#f3eee2" opacity=".6"/><g stroke="#6c8a64" stroke-width="5">${[24,40,284,300].map(x=>`<path d="M${x} 200 V${60+(x%30)}"/>`).join('')}</g><g fill="#7e9b6c">${[[24,80],[40,96],[284,74],[300,92],[30,120],[292,118]].map(([x,y])=>`<path d="M${x} ${y} q14-6 22 2 q-12 4-22-2z"/><path d="M${x} ${y+8} q-14-6-22 2 q12 4 22-2z"/>`).join('')}</g><g transform="translate(188 132)">${friend('panda')}</g><rect x="266" y="16" width="34" height="34" rx="4" fill="#b53a2e"/><text x="283" y="40" font-size="20" text-anchor="middle" fill="#f8ece4" font-family="serif">旅</text>`,
+ japan:()=>`<rect width="320" height="200" fill="#f5e4d4"/><circle cx="246" cy="56" r="26" fill="#d9534f"/><path d="M70 150 L160 46 L250 150z" fill="#4b6e8f"/><path d="M132 78 L160 46 L188 78 L176 72 L168 80 L160 70 L152 80 L144 72z" fill="#fbf8f2"/><path d="M0 150 h320 v50 H0z" fill="#2f506f"/><g fill="none" stroke="#9fbbd1" stroke-width="2">${Array.from({length:22},(_,i)=>{const x=(i%11)*32+(i>10?16:0),y=i>10?186:166;return `<path d="M${x-14} ${y} a14 14 0 0 1 28 0"/><path d="M${x-8} ${y} a8 8 0 0 1 16 0"/>`}).join('')}</g><path d="M0 30 q40 10 70 40" stroke="#6b4a3a" stroke-width="5" fill="none"/><g fill="#f3b6c4">${[[20,30],[36,40],[50,52],[62,62],[12,46],[42,26],[58,40]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7"/>`).join('')}</g><g fill="#fff" opacity=".7">${[[20,30],[50,52],[42,26]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5"/>`).join('')}</g><g transform="translate(196 104)">${friend('shiba')}</g>`,
+ usa:()=>`<rect width="320" height="200" fill="#f4a259"/><rect y="40" width="320" height="30" fill="#f08a57"/><rect y="70" width="320" height="30" fill="#e5685a"/><rect y="100" width="320" height="22" fill="#c4506b"/><circle cx="160" cy="118" r="44" fill="#fbd38d"/><g fill="#c4506b"><rect y="96" width="320" height="4"/><rect y="106" width="320" height="5"/></g><path d="M0 122 L30 122 L40 96 L90 96 L100 122 L230 122 L240 104 L280 104 L290 122 L320 122 V200 H0z" fill="#8a4b3a"/><path d="M0 140 h320 v60 H0z" fill="#c98a5b"/><path d="M140 140 L180 140 L250 200 L70 200z" fill="#5a5552"/><g fill="#f7d26b"><path d="M158 146 h4 l2 10 h-8z"/><path d="M156 164 h8 l3 14 h-14z"/><path d="M153 186 h14 l3 14 h-20z"/></g><g transform="translate(36 120)"><rect x="18" y="20" width="4" height="40" fill="#5a4636"/><path d="M4 2 h32 v14 q0 14-16 20 q-16-6-16-20z" fill="#fffaf2" stroke="#3b2f2a" stroke-width="2"/><text x="20" y="24" text-anchor="middle" font-size="14" font-weight="800" fill="#3b2f2a" font-family="Nunito,sans-serif">66</text></g><g transform="translate(232 140)">${friend('raccoon')}</g>`
+};
+const PETPOS={castle:[150,120],highlands:[100,108],china:[110,110],japan:[110,104],usa:[100,128]};
+const POLPOS={castle:[14,14,-6],highlands:[252,12,5],china:[200,12,-4],japan:[92,8,-5],usa:[256,12,6]};
+function polaroid(dest){
+ if(!S.pet||!S.pet.photo)return '';const [x,y,r]=POLPOS[dest];const id='pol'+(uid++);
+ return `<g transform="translate(${x} ${y}) rotate(${r} 27 32)"><rect x="1" y="2" width="54" height="64" fill="rgba(0,0,0,.12)"/><rect width="54" height="64" fill="#fff"/><clipPath id="${id}"><rect x="4" y="4" width="46" height="46"/></clipPath><image href="${S.pet.photo}" x="4" y="4" width="46" height="46" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/><rect x="17" y="-5" width="20" height="9" fill="#f6e3b4" opacity=".85" transform="rotate(-4 27 0)"/></g>`;
+}
+function postcardSVG(destId,withPet=true){
+ const pos=PETPOS[destId];
+ return `<svg viewBox="0 0 320 200" aria-hidden="true">${SCENE[destId]()}${withPet?`<g transform="translate(${pos[0]-36} ${pos[1]-40}) scale(.62)">${petInner(S.pet,{eyes:'happy'})}</g>${polaroid(destId)}`:''}<rect x="4" y="4" width="312" height="192" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></svg>`;
+}
+
+/* ---------- stars ---------- */
+$('stars').innerHTML=Array.from({length:60},(_,i)=>`<circle cx="${(i*137)%100}%" cy="${(i*53)%70}%" r="${i%5?1:1.6}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`).join('');
+
+/* ---------- pet widget & behaviour ---------- */
+const petEl=$('pet'),art=$('petArt'),bub=$('bubble');
+let act=null,actT=0,bubbleTimer=0,lastKey='',lastAct='',nextIdle=Date.now()+30000;
+function look(){
+ if(!S.pet)return {anim:'breathe'};
+ if(S.trip)return {away:true};
+ if(isNight())return {pose:'lie',eyes:'closed',zz:true,flip:S.flip,anim:act&&act.anim==='flop'?'flop':'breathe'};
+ if(act)return act;
+ if(focus)return {glasses:true,book:true,anim:'breathe'};
+ return {anim:'breathe'};
+}
+const state=()=>{if(!S.pet)return 'new';if(S.trip)return 'away';if(isNight())return 'sleep';if(focus)return 'focus';return 'idle'};
+function drawPet(force){const o=look(),k=JSON.stringify(o)+(S.pet?S.pet.fur+S.pet.species:'');if(!force&&k===lastKey)return;lastKey=k;art.innerHTML=petSVG(S.pet,o)}
+function say(html,ms=3200){bub.innerHTML=html;bub.classList.add('on');clearTimeout(bubbleTimer);if(ms)bubbleTimer=setTimeout(()=>bub.classList.remove('on'),ms)}
+function heart(x,y,ch='♥'){const h=document.createElement('span');h.className='heart';h.textContent=ch;h.style.left=(x-8+Math.random()*16)+'px';h.style.top=(y-20)+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1300)}
+function petCenter(){const r=petEl.getBoundingClientRect();return [r.left+75,r.top+36]}
+const ACTS={
+ pat:{o:{eyes:'happy',anim:'nod'},t:1400,say:['Hehe, that tickles!','♥ Thank you!','More pats, please.'],hearts:2},
+ nuzzle:{o:{eyes:'happy',blush:1.8,anim:'wiggle'},t:2300,say:['Pat me more~ 🥺','Just five more pats? ♥','You\'re my favourite human.'],hearts:3},
+ flop:{o:{pose:'lie',eyes:'happy',anim:'flop'},t:3400,say:['*flops down* So comfy…','Belly rubs are also accepted.','Lying down. Thinking about snacks.']},
+ hop:{o:{mouth:'open',anim:'hop'},t:1300,say:['Yay! ✨','Let\'s do something great today!','Boing!']},
+ stretch:{o:{eyes:'closed',mouth:'open',anim:'stretch'},t:1800,say:['Mmmh~ big stretch','Stretch break! You too?']},
+ purr:{o:{eyes:'happy',blush:1.6,anim:'purr'},t:2300,say:['prrr… ♥','*happy noises*'],hearts:2},
+ yawn:{o:{eyes:'closed',mouth:'open',anim:'breathe'},t:1700},
+ rest:{o:{pose:'lie',eyes:'open',anim:'flop'},t:6000},
+ cheer:{o:{eyes:'happy',mouth:'open',anim:'hop'},t:1400}
+};
+function doAct(name,msg){
+ const a=ACTS[name];act=Object.assign({},a.o);clearTimeout(actT);drawPet();
+ if(a.hearts){const[x,y]=petCenter();for(let i=0;i<a.hearts;i++)setTimeout(()=>heart(x+i*6,y-i*4),i*170)}
+ if(msg!==undefined){if(msg)say(msg,2600)}else if(a.say)say(pick(a.say),2400);
+ actT=setTimeout(()=>{act=null;drawPet()},a.t);
+}
+function placePet(){
+ const w=innerWidth,h=innerHeight;let x,y;
+ if(S.pos){x=Math.min(Math.max(0,S.pos[0]),w-150);y=Math.min(Math.max(60,S.pos[1]),h-150)}else{x=w-190;y=h-180}
+ petEl.style.left=x+'px';petEl.style.top=y+'px';
+}
+addEventListener('resize',placePet);
+/* eyes follow the cursor */
+addEventListener('mousemove',e=>{
+ const p=art.querySelector('.pupils');if(!p)return;
+ const r=art.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height*.47;
+ const dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy)||1,k=Math.min(2.6,d/60);
+ p.setAttribute('transform',`translate(${dx/d*k} ${dy/d*k})`);
+});
+/* stroke: move the mouse back and forth over the pet */
+let rub={x:0,dir:0,flips:[]};
+petEl.addEventListener('pointermove',e=>{
+ if(down||e.pointerType!=='mouse')return;
+ const dx=e.clientX-rub.x;rub.x=e.clientX;if(Math.abs(dx)<3)return;
+ const dir=Math.sign(dx);if(dir!==rub.dir){rub.dir=dir;const t=Date.now();rub.flips=rub.flips.filter(f=>t-f<1300);rub.flips.push(t);
+  if(rub.flips.length>=5&&state()==='idle'&&!act){rub.flips=[];doAct('purr')}
+  else if(rub.flips.length>=5&&state()==='sleep'){rub.flips=[];say('…prrr… zzz',2000)}}
+});
+/* click = play, double-click = planner, drag = move */
+let down=null,clickT=0,lastClick=0;
+petEl.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,sx:e.screenX,sy:e.screenY,ox:petEl.offsetLeft,oy:petEl.offsetTop,moved:false};if(floating)DT.window.getBounds().then(b=>{if(down)down.b=b}).catch(()=>{});petEl.setPointerCapture(e.pointerId)});
+petEl.addEventListener('pointermove',e=>{
+ if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
+ if(!down.moved&&Math.hypot(dx,dy)<6)return;down.moved=true;petEl.style.cursor='grabbing';
+ if(floating){if(down.b&&!down.raf){const b=down.b;down.raf=requestAnimationFrame(()=>{if(down)down.raf=0});DT.window.setBounds({x:Math.round(b.x+e.screenX-down.sx),y:Math.round(b.y+e.screenY-down.sy)}).catch(()=>{})}return}
+ petEl.style.left=(down.ox+dx)+'px';petEl.style.top=(down.oy+dy)+'px';
+});
+petEl.addEventListener('pointerup',()=>{
+ if(!down)return;const moved=down.moved;down=null;petEl.style.cursor='';
+ if(moved){if(!floating){S.pos=[petEl.offsetLeft,petEl.offsetTop];save()}if(state()==='idle')say(pick(['Wheee!','New spot, nice view.','Here is good.']),1600);return}
+ const t=Date.now();
+ if(t-lastClick<300){clearTimeout(clickT);lastClick=0;togglePanel();return}
+ lastClick=t;clickT=setTimeout(poke,300);
+});
+petEl.addEventListener('keydown',e=>{if(e.key==='Enter')togglePanel();else if(e.key===' '){e.preventDefault();poke()}});
+function poke(){
+ const st=state();
+ if(st==='new'){openPanel();return}
+ if(st==='sleep'){S.flip=!S.flip;save();lastKey='';drawPet();say(`mmh… zzz<small>${pick(['It\'s late. You should sleep too 🌙','Tomorrow\'s adventure needs a rested you.','The work will look smaller in the morning.'])}</small>`);return}
+ if(st==='away'){const d=D(S.trip.dest);say(`📍 ${esc(d.name)}, ${esc(d.where)}<small>${esc(tripLog())}. Keep going too, I'll bring back a postcard!</small>`,4200);return}
+ if(st==='focus'){say(`Shh… we're focusing 🤫<small>${esc(curStepTitle())}</small>`);return}
+ const options=['pat','nuzzle','flop','hop','stretch'].filter(a=>a!==lastAct);
+ lastAct=pick(options);doAct(lastAct);nextIdle=Date.now()+40000;
+}
+function idleLife(){
+ if(state()!=='idle'||act||down||Date.now()<nextIdle)return;
+ nextIdle=Date.now()+30000+Math.random()*35000;
+ const r=Math.random();
+ if(r<.4)doAct('yawn');else if(r<.75)doAct('rest');else{doAct('stretch',null)}
+}
+
+/* ---------- panel ---------- */
+const panel=$('panel'),body=$('body');let tab='today';
+const isOpen=()=>panel.classList.contains('open');
+function togglePanel(){isOpen()?closePanel():openPanel()}
+async function openPanel(){if(!S.pet){onboarding();return}await expand();panel.classList.add('open');render();$('hint').style.opacity=0}
+function closePanel(){panel.classList.remove('open');$('hint').style.opacity=1;setTimeout(()=>{if(!isOpen()&&!$('modal').classList.contains('on'))collapse()},320)}
+$('close').onclick=closePanel;
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('modal').classList.contains('on')&&$('sheet').dataset.esc)closeModal();else if(isOpen()&&!focus&&!/INPUT/.test(document.activeElement.tagName))closePanel()}});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2000)}
+
+function dayRec(k=today()){return S.days[k]||(S.days[k]={focus:0,late:false,steps:0})}
+function streak(){let n=0;const d=new Date();if(!(S.days[today()]?.focus))d.setDate(d.getDate()-1);while(S.days[dkey(d)]?.focus){n++;d.setDate(d.getDate()-1)}return n}
+function moons(){return Object.values(S.days).filter(r=>r.focus&&!r.late).length}
+function avatar(){const a=$('avatar');a.innerHTML=S.pet.photo?`<img alt="" src="${S.pet.photo}">`:`<svg viewBox="0 0 120 120">${petInner(S.pet,{eyes:'happy'})}</svg>`}
+
+function header(){
+ const t=$('pTitle');t.firstChild.textContent=`${S.pet.name}'s planner`;
+ const g=nextGoal();
+ $('pSub').textContent=S.trip?`${S.pet.name} is travelling. Keep going!`:isNight()?`${S.pet.name} is asleep. Time to rest.`:g?`Next dream: ${g.name}, ${g.where}`:'Every postcard collected!';
+ $('streak').textContent='🔥 '+streak();$('moons').textContent='🌙 '+moons();
+ const target=g?g.cost:100;
+ $('eTxt').textContent=`⚡ ${S.energy} energy`;
+ $('eNext').textContent=g?(S.energy>=g.cost?`Enough for ${g.name}!`:`${g.cost-S.energy} to ${g.name}`):'';
+ $('eBar').style.width=Math.min(100,S.energy/target*100)+'%';
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+}
+function render(){
+ if(!S.pet)return;header();avatar();
+ if(focus){body.innerHTML=`<div class="wrap">${focusView()}</div>`;tickFocus();return}
+ body.innerHTML=`<div class="wrap">${tab==='today'?todayView():tab==='journey'?journeyView():cardsView()}</div>`;
+ bind();
+}
+function todayView(){
+ const steps=S.steps,left=steps.filter(s=>!s.done),r=S.days[today()]||{focus:0,steps:0},g=nextGoal();
+ const list=steps.length?`<ul class="steps">${steps.map(s=>`<li class="step ${s.done?'done':''}" data-id="${s.id}"><button class="chk" data-a="toggle" aria-label="${s.done?'Mark not done':'Mark done'}">${s.done?'<span class="stamp">🐾</span>':''}</button><div class="st" title="Double-click to edit">${esc(s.title)}${s.tip?`<small>${esc(s.tip)}</small>`:''}</div>${s.done?'':`<button class="go" data-a="focus">Focus ${FOCUS_MIN}m</button>`}<button class="del" data-a="del" aria-label="Delete step" title="Delete step">×</button></li>`).join('')}</ul>`
+  :`<div class="empty">Write down one big thing you've been putting off.<br>We'll make the first step tiny.</div>`;
+ const nextBox=left.length?`<div class="box next"><p class="sec">UP NEXT</p><h3>${esc(left[0].title)}</h3><p>${esc(left[0].tip||'Just this one step. Nothing else.')}</p><button class="btn" data-a="focusnext">Start a ${FOCUS_MIN}-minute focus</button></div>`
+  :`<div class="box next"><p class="sec">UP NEXT</p><h3>${steps.length?'All steps done 🌱':'Nothing planned yet'}</h3><p>${steps.length?'That\'s a real win. Rest, or add one more small step.':'Write a goal on the left and Claude will break it down.'}</p></div>`;
+ const dream=g?`<div class="box dream locked"><p class="sec">NEXT DREAM</p><h3>${g.ic} ${esc(g.name)}, ${esc(g.where)}</h3><div class="pcimg">${postcardSVG(g.id,false)}</div><div class="bar"><i style="width:${Math.min(100,S.energy/g.cost*100)}%"></i></div><p style="margin-top:8px">${S.energy>=g.cost?`You have enough energy! Open Journey to buy the ${g.mode} ticket.`:`⚡${g.cost-S.energy} more · about ${Math.ceil((g.cost-S.energy)/10)} focus session${Math.ceil((g.cost-S.energy)/10)>1?'s':''}`}</p></div>`:'';
+ return `<div class="today"><div>
+  <p class="sec">TODAY'S GOAL</p>
+  <form class="goal" id="goalF"><input id="goalI" placeholder="e.g. Finish my design history essay" value="${esc(S.goal)}" aria-label="Your goal"><button class="btn" id="breakB">Break it down</button></form>
+  <p class="note" id="aiNote">${ai?'✨ Claude turns your goal into 25-minute steps. The first one is tiny. Double-click a step to edit it.':'Your goal becomes small 25-minute steps. The first one is tiny.'} Double-click a step to edit it.</p>
+  ${list}
+  <form class="add" id="addF"><input id="addI" placeholder="+ Add your own step" aria-label="Add a step"><button class="go">Add</button></form>
+  ${steps.some(s=>s.done)?`<p class="foot"><a href="#" data-a="clear">Clear finished steps</a></p>`:''}
+ </div><div class="side">
+  ${nextBox}
+  <div class="box"><p class="sec">TODAY</p><div class="stats"><div><b>${r.focus||0}</b><span>focus sessions</span></div><div><b>${r.steps||0}</b><span>steps done</span></div><div><b>${S.postcards.length}</b><span>postcards</span></div></div></div>
+  ${dream}${dtOffer()}
+ </div></div>`;
+}
+function journeyView(){
+ let h='';
+ if(S.trip){const d=D(S.trip.dest);h+=`<div class="trip"><div>${d.ic} ${esc(S.pet.name)} is on the way to<b>${esc(d.name)}, ${esc(d.where)}</b><small>${esc(tripLog())}</small><div class="bar"><i id="tripBar" style="width:${tripProgress()*100}%"></i></div></div></div>`}
+ const night=isNight();
+ h+=`<div class="grid">${DEST.map(d=>{const seen=S.postcards.some(p=>p.dest===d.id);const can=!S.trip&&!night&&S.energy>=d.cost;
+  return `<div class="dest ${seen?'seen':''}"><div class="pcimg">${postcardSVG(d.id,seen)}</div><div class="dn"><div><b>${d.ic} ${esc(d.name)}</b><small>${esc(d.where)} · by ${d.mode} · ⚡${d.cost}${seen?' · visited ✓':''}</small></div><button class="go" data-a="buy" data-d="${d.id}" ${can?'':'disabled style="opacity:.4;cursor:default"'}>${seen?'Again':'Go'}</button></div></div>`}).join('')}</div>`;
+ h+=`<p class="foot">${night?'No trains run this late. Let\'s travel tomorrow 🌙':S.trip?'One trip at a time. Keep focusing while they travel.':'🚌 about 1h of focus · 🚂 about 2h · ✈️ about 4h'}</p>`;
+ return h;
+}
+function cardsView(){
+ return `<div class="grid">${DEST.map(d=>{const p=S.postcards.filter(x=>x.dest===d.id).pop();return `<button class="pc ${p?'':'locked'}" data-a="card" data-d="${d.id}" ${p?'':'disabled'}>${postcardSVG(d.id,!!p)}<span>${p?esc(d.name)+' · '+esc(p.date):'🔒 '+esc(d.name)}</span></button>`}).join('')}</div><p class="foot">${S.postcards.length} postcard${S.postcards.length===1?'':'s'}: your map of this term's effort.</p>`;
+}
+function bind(){
+ const gf=$('goalF');if(gf)gf.onsubmit=e=>{e.preventDefault();breakDown()};
+ const af=$('addF');if(af)af.onsubmit=e=>{e.preventDefault();const v=$('addI').value.trim();if(!v)return;S.steps.push({id:Date.now(),title:v.slice(0,90),tip:'',done:false});save();render();setTimeout(()=>$('addI')&&$('addI').focus(),0)};
+ const fb=$('floatB');if(fb)fb.onclick=floatNow;
+ const ib=$('instB');if(ib)ib.onclick=async()=>{try{const r=await installApi.d.install[installApi.st==='installed'?'open':'request']();if(r==='installed'){installApi.st='installed';toast('Installing… open it from your apps');render()}}catch(e){toast('Install isn\'t available here')}};
+ body.querySelectorAll('.step .st').forEach(el=>el.ondblclick=()=>editStep(el));
+ body.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{
+  const a=b.dataset.a,li=b.closest('.step'),s=li&&S.steps.find(x=>x.id==li.dataset.id);
+  if(a==='toggle'&&s){if(!s.done)completeStep(s,5);else{s.done=false;save();render()}}
+  if(a==='focus'&&s)startFocus(s);
+  if(a==='del'&&s){const i=S.steps.indexOf(s);const gone=S.steps.splice(i,1)[0];save();render();undoToast(gone,i)}
+  if(a==='focusnext'){const n=S.steps.find(x=>!x.done);if(n)startFocus(n)}
+  if(a==='clear'){e.preventDefault();S.steps=S.steps.filter(x=>!x.done);save();render()}
+  if(a==='buy')buy(b.dataset.d);
+  if(a==='card')showCard(S.postcards.filter(x=>x.dest===b.dataset.d).pop());
+ });
+}
+
+function editStep(el){
+ const li=el.closest('.step'),s=S.steps.find(x=>x.id==li.dataset.id);if(!s||el.querySelector('input'))return;
+ const tip=s.tip;el.innerHTML='<input aria-label="Edit step" maxlength="90">';const inp=el.firstChild;inp.value=s.title;inp.focus();inp.select();
+ let done=false;const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v&&v!==s.title){s.title=v;save()}render()};
+ inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fin(false)}};
+ inp.onblur=()=>fin(true);
+}
+function undoToast(step,i){
+ const el=$('toast');el.innerHTML='Step deleted · <button id="undoB" style="color:inherit;text-decoration:underline;font-weight:800;pointer-events:auto">Undo</button>';el.style.pointerEvents='auto';el.classList.add('on');clearTimeout(toast.t);
+ $('undoB').onclick=()=>{S.steps.splice(Math.min(i,S.steps.length),0,step);save();render();el.classList.remove('on')};
+ toast.t=setTimeout(()=>{el.classList.remove('on');el.style.pointerEvents='none'},4000);
+}
+
+/* ---------- Claude task breakdown ---------- */
+let ai=null;
+(async()=>{try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){ai=s;const n=$('aiNote');if(n)n.textContent='✨ Claude turns your goal into 25-minute steps. The first one is tiny.'}}}catch(e){}})();
+function template(goal){
+ const g=goal.replace(/\.$/,'');
+ return [
+  {title:`Open everything you need for "${g.slice(0,40)}"`,tip:'Just gather files and notes. Starting is the hardest part.'},
+  {title:'Write a messy outline: 5 bullet points',tip:'Bad ideas are allowed. You\'ll fix them later.'},
+  {title:'Do the first real chunk',tip:'Pick the easiest section and make progress on it.'},
+  {title:'Do the next chunk',tip:'Same rhythm. One piece at a time.'},
+  {title:'Review and tidy up',tip:'Read it once, fix what jumps out, then stop.'}
+ ];
+}
+async function breakDown(){
+ const goal=$('goalI').value.trim();if(!goal){$('goalI').focus();return}
+ S.goal=goal;const btn=$('breakB');btn.disabled=true;btn.textContent='Thinking…';
+ say('Hmm, let me think… 🤔',0);act={eyes:'open',anim:'nod'};drawPet();
+ let steps=null;
+ if(ai){
+  try{
+   const r=await ai(`You help a stressed university student who keeps procrastinating. Break their goal into 3 to 6 concrete steps, each doable in one 25-minute focus session. The FIRST step must be tiny and easy to start right now (under 10 minutes of real effort). Keep titles under 60 characters, imperative and specific. Add a one-sentence warm, practical tip for each step (under 90 characters).
+Goal: """${goal.slice(0,300)}"""
+Reply with only JSON: {"steps":[{"title":"...","tip":"..."}]}`,{modelTier:'quick'});
+   const m=(r.text||'').match(/\{[\s\S]*\}/);const j=m&&JSON.parse(m[0]);
+   if(j&&Array.isArray(j.steps)&&j.steps.length)steps=j.steps.slice(0,6).map(s=>({title:String(s.title||'').slice(0,90),tip:String(s.tip||'').slice(0,140)}));
+  }catch(e){if(e&&e.code==='not_granted')ai=null}
+ }
+ if(!steps)steps=template(goal);
+ S.steps=S.steps.filter(s=>!s.done).concat(steps.map((s,i)=>({id:Date.now()+i,title:s.title,tip:s.tip,done:false})));
+ save();act=null;render();toast('Step one is small. You can start now.');
+ doAct('cheer','Let\'s start with the first one together!');
+}
+
+/* ---------- focus ---------- */
+let focus=null,focusRAF=0,confirmLate=false;
+const curStepTitle=()=>focus?(S.steps.find(s=>s.id===focus.id)?.title||''):'';
+function startFocus(s){
+ if(isNight()&&!confirmLate)return lateNudge(s);
+ focus={id:s.id,start:Date.now(),dur:focusMs()};act=null;drawPet();render();
+ say(`I'll study right here with you 📖`,2600);
+}
+function lateNudge(s){
+ modal(`<h2>It's past 11pm 🌙</h2><p>${esc(S.pet.name)} is already asleep. Sleep makes tomorrow's work smaller. Is this really urgent?</p><div class="row"><button class="btn" data-m="sleep">You're right, I'll rest</button><button class="btn ghost" data-m="go">It's urgent, one session</button></div>`,{
+  sleep:()=>{closeModal();closePanel();say('Good night 🌙 See you tomorrow.<small>Your streak is safe.</small>',4000)},
+  go:()=>{closeModal();confirmLate=true;startFocus(s);confirmLate=false}
+ },true);
+}
+function focusView(){
+ return `<div class="focus"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="6"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><b id="clock">25:00</b></div>
+ <h3>${esc(curStepTitle())}</h3><p>${esc(S.pet.name)} is reading beside you. Just this one step.</p>
+ <div class="row"><button class="btn" id="fDone">I finished it</button><button class="btn ghost" id="fStop">Pause</button></div></div>`;
+}
+function tickFocus(){
+ cancelAnimationFrame(focusRAF);
+ $('fDone').onclick=()=>finishFocus();
+ $('fStop').onclick=()=>{focus=null;drawPet();render();say('That\'s okay. Come back when you\'re ready.',2600)};
+ const loop=()=>{
+  if(!focus)return;const left=Math.max(0,focus.dur-(Date.now()-focus.start));
+  const c=$('clock'),a=$('arc');
+  if(c){const sec=Math.ceil(left/1000);c.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
+  if(a)a.setAttribute('stroke-dashoffset',276.5*(1-left/focus.dur));
+  if(left<=0){finishFocus();return}
+  focusRAF=requestAnimationFrame(loop);
+ };loop();
+}
+function finishFocus(){
+ if(!focus)return;const s=S.steps.find(x=>x.id===focus.id);focus=null;cancelAnimationFrame(focusRAF);
+ const r=dayRec();r.focus++;if(isNight())r.late=true;S.sessions++;
+ if(s)completeStep(s,10);else{S.energy+=10;save();drawPet();render()}
+}
+function completeStep(s,gain){
+ s.done=true;S.totalSteps++;S.energy+=gain;S.lastStep=s.title;const r=dayRec();r.steps=(r.steps||0)+1;
+ save();tab='today';render();
+ const[x,y]=petCenter();heart(x,y,'🐾');
+ const g=nextGoal();
+ toast(`🐾 +${gain} energy`);
+ doAct('cheer',g&&!S.trip?(S.energy>=g.cost?`We can go to ${esc(g.name)} now! ✨`:`One step closer to ${esc(g.name)}!`):pick(['You did it! 🌱','That\'s one more done.','Proud of you.']));
+}
+
+/* ---------- travel ---------- */
+const tripDur=d=>S.fast?9000:d.mins*60000;
+function tripProgress(){if(!S.trip)return 0;return Math.min(1,(Date.now()-S.trip.start)/S.trip.dur)}
+function tripLog(){const d=D(S.trip.dest),p=tripProgress();return d.log[Math.min(d.log.length-1,Math.floor(p*d.log.length))]}
+function buy(id){
+ const d=D(id);if(S.trip||isNight()||S.energy<d.cost)return;
+ S.energy-=d.cost;S.trip={dest:id,start:Date.now(),dur:tripDur(d),steps0:S.totalSteps};save();
+ act=null;render();drawPet();
+ say(`${d.ic} Off to ${esc(d.name)}!<small>Keep studying, I'll send a postcard.</small>`,4000);
+ toast(`${d.ic} Bon voyage!`);
+}
+function checkTrip(){
+ if(!S.trip||tripProgress()<1)return;
+ const t=S.trip,d=D(t.dest),n=S.totalSteps-t.steps0;
+ const you=n>0?`while you finished ${n} step${n>1?'s':''}${S.lastStep?` (the last one: "${S.lastStep}")`:''}`:'while you took some time to rest';
+ const pc={dest:d.id,date:today(),text:`Dear ${S.pet.you||'human'}, ${you}, I ${d.did}. I'm so proud of how far we've both come. Love, ${S.pet.name}`};
+ S.postcards.push(pc);S.trip=null;save();drawPet();if(isOpen())render();
+ showCard(pc,true);notify(`${S.pet.name} is home from ${d.name} with a postcard for you 📮`);
+}
+function showCard(pc,isNew){
+ if(!pc)return;const d=D(pc.dest);
+ modal(`<h2>${isNew?'A postcard arrived! 📮':esc(d.name)}</h2><p>${esc(d.name)}, ${esc(d.where)} · ${esc(pc.date)}</p><div class="card">${postcardSVG(d.id)}</div><div class="letter">${esc(pc.text)}</div><div class="row"><button class="btn" data-m="ok">${isNew?'Back to work, together':'Close'}</button></div>`,{ok:closeModal},true);
+ if(isNew)setTimeout(()=>doAct('nuzzle','I\'m home! I missed you ♥'),300);
+}
+
+/* ---------- modal & onboarding ---------- */
+function modal(html,acts,escOk,wide){expand();const m=$('modal'),sh=$('sheet');sh.className='sheet'+(wide?' wide':'');sh.dataset.esc=escOk?'1':'';sh.innerHTML=html;m.classList.add('on');sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>acts[b.dataset.m]&&acts[b.dataset.m](b))}
+function closeModal(){$('modal').classList.remove('on');setTimeout(()=>{if(!isOpen()&&!$('modal').classList.contains('on'))collapse()},50)}
+/* read the main fur colours from a photo */
+function photoColours(img){
+ const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');
+ const s=Math.min(img.width,img.height)*.6;x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,48,48);
+ const px=x.getImageData(0,0,48,48).data,b={};
+ for(let i=0;i<px.length;i+=4){const k=(px[i]>>5)+','+(px[i+1]>>5)+','+(px[i+2]>>5);const e=b[k]||(b[k]={n:0,r:0,g:0,b:0});e.n++;e.r+=px[i];e.g+=px[i+1];e.b+=px[i+2]}
+ const list=Object.values(b).sort((p,q)=>q.n-p.n).map(e=>hex(e.r/e.n,e.g/e.n,e.b/e.n));
+ const out=[];for(const h of list){if(out.every(o=>{const a=rgb(o),c2=rgb(h);return Math.hypot(a[0]-c2[0],a[1]-c2[1],a[2]-c2[2])>48}))out.push(h);if(out.length===3)break}
+ return out.map(h=>mix(h,'#fff4e6',.18));
+}
+function onboarding(){
+ const P=S.pet||{};let sp=P.species||'cat',photo=P.photo||null,fur=P.fur||SPECIES[sp].c,fromPhoto=P.fromPhoto||[];
+ const tmp={name:P.name||'Mochi',you:P.you||''};
+ const keep=()=>{const n=$('nm'),u=$('un');if(n)tmp.name=n.value.trim();if(u)tmp.you=u.value.trim()};
+ const draw=()=>{
+  const pv={species:sp,fur};
+  $('sheet').className='sheet wide';
+  $('sheet').innerHTML=`<div class="ob"><div class="preview"><svg viewBox="0 0 120 120">${bed()}<g class="an a-breathe">${petInner(pv,{eyes:'happy'})}</g></svg>${photo?`<div class="pol"><img alt="Your pet" src="${photo}"></div>`:''}</div><div>
+  <h2>Meet your travel buddy</h2><p>They'll live on your desktop, study beside you, and travel the world on the energy your focus earns.</p>
+  <span class="field">Companion</span>
+  <div class="species">${Object.entries(SPECIES).map(([k,v])=>`<button data-s="${k}" aria-pressed="${k===sp}">${v.label}</button>`).join('')}</div>
+  <div class="upl"><span class="btn ghost" style="display:inline-flex;align-items:center;opacity:.55;cursor:default" aria-disabled="true">📷 Bring your own pet</span><span><b style="color:var(--acc)">Coming soon:</b> upload a photo and your own pet becomes your travel buddy.</span></div>
+  <span class="field">Fur colour</span>
+  <div class="sw">${fromPhoto.length?'<span class="from">From photo</span>'+fromPhoto.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Photo colour" aria-pressed="${c===fur}"></button>`).join('')+'<span class="from" style="margin-left:8px">Or</span>':''}${FURS.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Fur colour" aria-pressed="${c===fur}"></button>`).join('')}</div>
+  <label class="field" for="nm">Their name</label><input type="text" id="nm" value="${esc(tmp.name)}" maxlength="20">
+  <label class="field" for="un">What should they call you?</label><input type="text" id="un" value="${esc(tmp.you)}" placeholder="Optional" maxlength="20">
+  <div class="row" style="justify-content:flex-start"><button class="btn" id="startB">${S.pet?'Save':'Let\'s go 🐾'}</button></div></div></div>`;
+  $('sheet').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{keep();const was=SPECIES[sp].c===fur;sp=b.dataset.s;if(was&&!fromPhoto.includes(fur))fur=SPECIES[sp].c;draw()});
+  $('sheet').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{keep();fur=b.dataset.c;draw()});
+  const phI=$('ph');if(phI)phI.onchange=e=>{const f=e.target.files[0];if(!f)return;keep();const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');const s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,200,200);photo=c.toDataURL('image/jpeg',.85);fromPhoto=photoColours(img);if(fromPhoto[0])fur=fromPhoto[0];URL.revokeObjectURL(img.src);draw()};img.src=URL.createObjectURL(f)};
+  const rm=$('rmph');if(rm)rm.onclick=e=>{e.preventDefault();keep();photo=null;fromPhoto=[];draw()};
+  $('startB').onclick=()=>{keep();const first=!S.pet;S.pet={species:sp,fur,photo,fromPhoto,name:tmp.name||'Mochi',you:tmp.you};S.lastOpen=today();save();closeModal();lastKey='';drawPet();if(first){openPanel();doAct('hop',`Hi! I'm ${esc(S.pet.name)}. Let's take the first small step.`)}else{if(isOpen())render();doAct('nuzzle','I love my new look ♥')}};
+ };
+ expand();$('modal').classList.add('on');$('sheet').dataset.esc=S.pet?'1':'';draw();
+}
+
+/* ---------- morning ---------- */
+function morning(){
+ const g=nextGoal(),left=S.steps.filter(s=>!s.done);
+ notify(`Good morning! ${S.pet.name} is ready for today's adventure. You've got this 🌱`);
+ doAct('stretch',null);
+ modal(`<h2>Good morning${S.pet.you?', '+esc(S.pet.you):''}! ☀️</h2><p>${esc(S.pet.name)} stretched, yawned and packed a little bag.</p>
+ <div class="letter">${g?`Today we're heading towards <b>${esc(g.name)}, ${esc(g.where)}</b>. We need ⚡${Math.max(0,g.cost-S.energy)} more.`:'We\'ve been everywhere! Shall we go again?'}<br>${left.length?`First up: <b>${esc(left[0].title)}</b>`:'Tell me one thing you want to do today.'}<br>You've got this. 🌱</div>
+ <div class="row"><button class="btn" data-m="go">Let's start</button></div>`,{go:()=>{closeModal();openPanel()}},true);
+}
+
+/* ---------- demo controls ---------- */
+const demo=$('demo');
+function demoOn(){demo.classList.add('on');demo.querySelector('[data-d=fast]').setAttribute('aria-pressed',S.fast)}
+if(location.hash==='#demo')demoOn();
+let armed=location.hash==='#demo';
+addEventListener('keydown',e=>{
+ if(!e.shiftKey||/INPUT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();
+ if(k==='d'){armed=true;demo.classList.contains('on')?demo.classList.remove('on'):demoOn();return}
+ const map={f:'fast',n:'night',m:'morning',e:'energy'};
+ if(armed&&map[k]){e.preventDefault();demo.querySelector(`[data-d=${map[k]}]`).click()}
+});
+demo.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ const a=b.dataset.d;
+ if(a==='fast'){S.fast=!S.fast;b.setAttribute('aria-pressed',S.fast);if(S.trip&&S.fast){S.trip.start=Date.now();S.trip.dur=9000}if(focus)focus.dur=focusMs();save();toast(S.fast?'Fast time on':'Normal time')}
+ if(a==='night'){force='night';tick();closePanel();act={anim:'flop'};setTimeout(()=>{act=null;drawPet()},500);say('mmh… zzz<small>It\'s late. You should sleep too 🌙</small>',3500)}
+ if(a==='morning'){force='morning';tick();if(S.pet)morning()}
+ if(a==='energy'){S.energy+=50;save();if(isOpen())render();toast('+50 ⚡')}
+ if(a==='reset'){try{localStorage.removeItem(KEY)}catch(e){}const f=S.fast;S=fresh();S.fast=f;focus=null;force=null;act=null;closePanel();closeModal();lastKey='';drawPet();onboarding()}
+});
+
+/* ---------- desktop pet (installed app) ---------- */
+let DT=null,floating=false,installApi=null,expanded=true;
+const OPTS={frame:false,transparent:true,alwaysOnTop:true,hasShadow:false,maximizable:false,fullscreenable:false};
+async function expand(){if(!floating||expanded)return;expanded=true;try{await DT.window.place({anchor:'center',width:Math.min(1180,(screen.availWidth||1280)-60),height:Math.min(820,(screen.availHeight||800)-60)})}catch(e){}}
+async function collapse(){if(!floating||!expanded)return;expanded=false;try{await DT.window.place({anchor:'bottom_right',margin:24,width:210,height:250})}catch(e){}}
+function dtOffer(){
+ if(DT&&!floating)return `<div class="dtcta"><button class="btn" id="floatB">🖥️ Float ${esc(S.pet?.name||'my pet')} on my desktop</button></div>`;
+ if(!DT&&installApi)return `<div class="dtcta"><button class="btn ghost" id="instB">🖥️ ${installApi.st==='installed'?'Open the desktop pet app':'Install as a desktop pet'}</button></div>`;
+ return '';
+}
+async function notify(text){if(!DT||!DT.notification)return;try{if(await DT.permissions.state('notifications')==='granted')await DT.notification.show({body:text.slice(0,300)})}catch(e){}}
+async function floatNow(){
+ try{await DT.permissions.request(['overlay','notifications'])}catch(e){}
+ let st='denied';try{st=await DT.permissions.state('overlay')}catch(e){}
+ if(st!=='granted'){toast('Floating needs the overlay permission');return}
+ applyFloat();
+}
+async function applyFloat(){
+ try{
+  const r=await DT.window.setOptions(OPTS);if(r.reloading)return;
+  if(r.applied!=='now'){toast('Quit and reopen the app to float');return}
+  floating=true;document.documentElement.classList.add('dt');panel.classList.remove('open');$('modal').classList.remove('on');
+  expanded=true;await collapse();
+  setTimeout(()=>say(`I live here now 🐾<small>Double-click me to plan.</small>`,3600),400);
+ }catch(e){toast('Couldn\'t float: '+String(e.message||e).split(':')[0])}
+}
+function drawIcon(){return new Promise(res=>{const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#f6e2d3"/><g transform="translate(6 6) scale(.9)">${petInner(S.pet,{eyes:'happy'})}</g></svg>`;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(img,0,0,256,256);try{res(c.toDataURL('image/png'))}catch(e){res(null)}};img.onerror=()=>res(null);img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+(async()=>{
+ if(!(window.claude&&window.claude.use))return;
+ let d=null;try{d=await window.claude.use('desktop')}catch(e){}
+ if(!d)return;
+ if(!d.window){try{const st=await d.install.state();if(st==='available'||(st==='installed'&&d.install.open)){installApi={d,st};if(isOpen())render()}}catch(e){}return}
+ DT=d;
+ drawIcon().then(u=>u&&d.app.dock.setIcon(u)).catch(()=>{});
+ let st='prompt';try{st=await d.permissions.state('overlay')}catch(e){}
+ if(st==='granted')applyFloat();else{if(isOpen())render();if(S.pet)setTimeout(()=>say('Double-click me, then tap "Float on my desktop" 🖥️',5000),800)}
+})();
+
+/* ---------- loop ---------- */
+function tick(){
+ $('desk').classList.toggle('night',isNight());
+ $('hintTxt').textContent=!S.pet?'Click your new friend to say hello.':isNight()?`${S.pet.name} is asleep. Time for you to rest too.`:S.trip?`${S.pet.name} is travelling. Keep going, you've got this!`:'Click to play · stroke with your mouse · double-click to open your planner';
+ checkTrip();idleLife();
+ if(!down)drawPet();
+ if(isOpen()&&!focus){const i=$('tripBar');if(i)i.style.width=tripProgress()*100+'%';header()}
+}
+placePet();drawPet(true);tick();setInterval(tick,1000);
+if(!S.pet){setTimeout(()=>say('Hi! Click me 🐾',0),600)}
+else if(S.lastOpen!==today()){S.lastOpen=today();save();const h=hour();if(h>=6&&h<12)setTimeout(morning,500);else if(!isNight())setTimeout(()=>say(`Welcome back! ${S.trip?'I\'m still travelling.':'Shall we do one small step?'}`,3000),600)}
+}
+</script>
+</body>
+</html>

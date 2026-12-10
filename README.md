@@ -33,7 +33,8 @@ Wanderpaw is a gentler companion. It helps you **take the first step**, **keep t
 | 🌙 After 11pm | Curled up asleep | It just rolls over. *"You should sleep too."* |
 | ☀️ Morning | Stretches and greets you | Today's destination and your first step |
 
-![Pet actions](screenshots/pet-actions.png)
+<img width="1450" height="300" alt="image" src="https://github.com/user-attachments/assets/015ffa1c-db35-4c79-86ba-ce1467ca2ce7" />
+
 
 When installed as an app from the Claude desktop app, Wanderpaw becomes a small transparent window that floats above your other apps, and it sends a desktop notification when your pet comes home or says good morning.
 
@@ -44,7 +45,8 @@ When installed as an app from the Claude desktop app, Wanderpaw becomes a small 
 - **A tool first, a game second.** No shop, no outfits, nothing to fiddle with. The rich artwork appears only when you earn a postcard.
 - **Private.** Everything is stored in your own browser.
 
-![Postcard](screenshots/postcard.png)
+<img width="1440" height="860" alt="image" src="https://github.com/user-attachments/assets/3307ddda-df29-4567-959a-7a0894091c7a" />
+
 
 ## Built with Claude
 

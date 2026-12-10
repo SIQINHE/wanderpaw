@@ -4,7 +4,8 @@
 
 Built in one night during end-of-semester week at the University of Edinburgh, with Claude.
 
-![Planner](screenshots/planner.png)
+<img width="1456" height="819" alt="image" src="https://github.com/user-attachments/assets/c4f94d17-d7ec-4e3b-9c1f-8ff4e4b18b1d" />
+
 
 ## Why
 
